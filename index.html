@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr" data-bg="rose" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon petit carnet</title>
+<meta name="theme-color" content="#fdeef3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<script>
+/* Applique le thème avant le premier rendu (évite un flash) */
+(function(){try{var b=localStorage.getItem("carnet-bg")||"rose",m=localStorage.getItem("carnet-theme")||"auto";
+var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+document.documentElement.dataset.bg=b;document.documentElement.dataset.mode=d?"dark":"light";}catch(e){}})();
+</script>
+<style>
+/* Layout : une colonne mobile (max 540px), 4 onglets (Jour / Calendrier / Bilan / Réglages), cartes laiteuses sur fond pastel à pois. 4 fonds au choix, clair ou sombre. */
+:root{
+  color-scheme: light;
+  --bg:#fdeef3; --hue2:#e3d8ff; --hue3:#ffdccb;
+  --accent:#e8709a;
+  --ink:#4b3650; --muted:#8e7a94;
+  --blood:#e0475f;
+  --chip:#ffffff; --line:#f1dae4; --card:rgba(255,255,255,.8);
+  --accent-soft:color-mix(in srgb, var(--accent) 22%, var(--chip));
+  --mint:#5fbf9d; --amber:#eea64d; --coral:#ea6f64; --violet:#a58ae0; --orange:#f09a4a;
+  --font-display:"Fredoka","Nunito",ui-rounded,system-ui,sans-serif;
+  --font-body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:20px;
+}
+[data-bg="lilas"]{--bg:#f2edff;--hue2:#ffd9ea;--hue3:#d9ecff;--accent:#9573dd}
+[data-bg="menthe"]{--bg:#eaf7f1;--hue2:#d9f0ff;--hue3:#ffe6d6;--accent:#35a583}
+[data-bg="peche"]{--bg:#fff1e7;--hue2:#ffd9e4;--hue3:#fff0c4;--accent:#e9835a}
+[data-mode="dark"]{
+  color-scheme: dark;
+  --bg:#211a28; --hue2:#3a2d55; --hue3:#47302f;
+  --ink:#f4e8f2; --muted:#b8a2bc;
+  --chip:#2e2437; --line:#463751; --card:rgba(46,35,55,.84);
+  --blood:#f06378;
+}
+[data-mode="dark"][data-bg="lilas"]{--bg:#1f1b2c;--hue2:#3f2c4a}
+[data-mode="dark"][data-bg="menthe"]{--bg:#18231f;--hue2:#1f3346;--hue3:#3d3226}
+[data-mode="dark"][data-bg="peche"]{--bg:#261d1a;--hue2:#43283a;--hue3:#3f3720}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--accent) 28%, transparent) 0, transparent 38%),
+    radial-gradient(circle at 95% 18%, var(--hue2) 0, transparent 42%),
+    radial-gradient(circle at 25% 96%, var(--hue3) 0, transparent 44%),
+    radial-gradient(color-mix(in srgb, var(--accent) 18%, transparent) 1.6px, transparent 1.9px);
+  background-size:100% 100%,100% 100%,100% 100%,22px 22px}
+.app{max-width:540px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:12px;padding:2px}
+header h1{font:600 25px/1.1 var(--font-display);margin:0;text-wrap:balance}
+header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.mascot{flex:none;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-3deg)}}
+.ro-badge{white-space:nowrap;margin-left:auto;align-self:flex-start;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--muted)}
+.tabs{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:999px;background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 4px 14px rgba(160,90,130,.14)}
+.tab{border:0;border-radius:999px;padding:9px 2px;background:transparent;color:var(--muted);font:800 13.5px var(--font-body);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;box-shadow:0 3px 0 color-mix(in srgb, var(--accent) 45%, transparent)}
+.view{display:flex;flex-direction:column;gap:12px}
+.view[hidden]{display:none}
+.card{background:var(--card);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb, var(--chip) 85%, transparent);border-radius:var(--r);padding:14px;box-shadow:0 6px 22px rgba(160,90,130,.13)}
+h2{font:600 17px/1.2 var(--font-display);margin:0 0 10px;text-wrap:balance}
+h3{font:600 15px/1.2 var(--font-display);margin:0 0 8px}
+.daynav{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;text-align:center}
+.daylabel{font:600 20px/1.2 var(--font-display)}
+.daysub{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:4px;min-height:22px}
+.iconbtn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--chip);color:var(--accent);font:700 22px/1 var(--font-body);cursor:pointer;display:grid;place-items:center}
+.iconbtn:disabled{opacity:.35;cursor:default}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);border:1px solid var(--line)}
+.pill.ok{color:var(--mint);border-color:color-mix(in srgb, var(--mint) 45%, var(--chip))}
+.pill.err{color:var(--coral);border-color:color-mix(in srgb, var(--coral) 45%, var(--chip))}
+.pill.cycle{color:var(--blood);border-color:color-mix(in srgb, var(--blood) 35%, var(--chip))}
+.pill.pred{color:var(--blood);border-style:dashed;border-color:var(--blood)}
+.linkbtn{border:0;background:none;color:var(--accent);font:700 12.5px var(--font-body);text-decoration:underline;cursor:pointer;padding:2px}
+.chips{display:grid;gap:8px}
+.c4{grid-template-columns:repeat(4,1fr)}
+.c2{grid-template-columns:repeat(2,1fr)}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:9px 4px;border-radius:16px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font:700 12.5px/1.15 var(--font-body);cursor:pointer;transition:transform .15s,background-color .15s,border-color .15s;text-align:center}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);box-shadow:0 3px 0 color-mix(in srgb, var(--accent) 30%, transparent)}
+.chip .emo{font-size:27px;line-height:1;display:flex;align-items:center;justify-content:center;min-height:28px}
+.c2 .chip{flex-direction:row;min-height:52px;font-size:14px;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{border:1.5px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 12px;font:700 13px var(--font-body);cursor:pointer}
+.tag[aria-pressed="true"]{background:color-mix(in srgb, var(--orange) 22%, var(--chip));border-color:var(--orange)}
+textarea,input[type=password],input[type=time]{width:100%;border-radius:14px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font:16px/1.45 var(--font-body);padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+textarea::placeholder{color:var(--muted);opacity:.75}
+input[type=time]{width:auto;padding:8px 10px}
+.hint{margin:0;text-align:center;color:var(--muted);font-size:12.5px}
+.banner{border-radius:16px;padding:10px 12px;background:color-mix(in srgb, var(--amber) 16%, var(--chip));border:1px solid color-mix(in srgb, var(--amber) 50%, var(--chip));font-size:14px}
+.banner[hidden]{display:none}
+.drops,.flames{display:inline-flex;align-items:flex-end}
+.drops svg+svg,.flames svg+svg{margin-left:-1px}
+.readonly .chip,.readonly .tag{cursor:default}
+.readonly .chip:active{transform:none}
+/* Calendrier */
+.monthnav{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;margin-bottom:10px}
+.monthnav h2{margin:0}
+.weekdays,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.weekdays{margin-bottom:4px}
+.weekdays span{text-align:center;font:800 11px var(--font-body);color:var(--muted)}
+.cell{position:relative;min-height:66px;padding:4px 1px 5px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;font:inherit;cursor:pointer;min-width:0}
+.cell.blank{visibility:hidden}
+.cell .num{justify-self:start;padding-left:4px;font:800 11px/1 var(--font-body);color:var(--muted);font-variant-numeric:tabular-nums}
+.cell .mood{font-size:19px;line-height:1.1}
+.cell .marks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 3px;min-height:9px;max-width:100%}
+.cell.b1{background:color-mix(in srgb, var(--blood) 8%, var(--chip))}
+.cell.b2{background:color-mix(in srgb, var(--blood) 15%, var(--chip))}
+.cell.b3{background:color-mix(in srgb, var(--blood) 24%, var(--chip))}
+.cell.pred{border:1.5px dashed var(--blood);background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--blood) 9%, var(--chip)) 0 5px, var(--chip) 5px 10px)}
+.cell.today{border:2px solid var(--accent)}
+.cell.today .num{color:var(--accent)}
+.cell.sel{box-shadow:0 0 0 2px var(--chip),0 0 0 4px color-mix(in srgb, var(--accent) 50%, transparent)}
+.cell:disabled{opacity:.45;cursor:default}
+.cell:disabled.pred{opacity:.8}
+.dots{position:absolute;top:4px;right:4px;display:flex;gap:2px}
+.dot{width:6px;height:6px;border-radius:50%}
+.dot.note{background:var(--violet)}
+.dot.sym{background:var(--orange)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--muted);font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.lgpred{width:14px;height:11px;border-radius:3px;border:1.5px dashed var(--blood);display:inline-block}
+/* Bilan */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tile b{display:block;font:600 22px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.2;display:block}
+.nextline{grid-column:1/-1;margin:4px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .bar{fill:var(--accent)}
+.chart .bar.last{fill:var(--blood)}
+.chart .avg{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1.2}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--muted);font:700 10px var(--font-body)}
+.chart text.val{fill:var(--ink);font:800 11px var(--font-body)}
+.phases{display:flex;flex-direction:column;gap:8px}
+.phase{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--chip);border:1px solid var(--line)}
+.phase .lbl b{display:block;font:600 14px var(--font-display)}
+.phase .lbl span{font-size:11.5px;color:var(--muted);font-weight:700}
+.phase .vals{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;font-weight:700}
+.phase .vals>span{display:inline-flex;align-items:center;gap:4px}
+.phase .sym{flex-basis:100%;color:var(--muted);font-weight:600;font-size:12.5px}
+.bars{display:flex;flex-direction:column;gap:6px}
+.brow{display:grid;grid-template-columns:118px 1fr 26px;gap:8px;align-items:center;font-size:13px;font-weight:700}
+.btrack{height:10px;border-radius:999px;background:color-mix(in srgb, var(--orange) 14%, var(--chip));overflow:hidden}
+.bfill{height:100%;border-radius:999px;background:var(--orange)}
+.brow .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.moodrow{display:flex;flex-wrap:wrap;gap:8px}
+.moodrow span{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-weight:800;font-size:13px}
+/* Réglages */
+.setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.seg{display:inline-grid;grid-auto-flow:column;gap:3px;padding:3px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.seg button{border:0;border-radius:999px;padding:7px 12px;background:transparent;color:var(--muted);font:800 13px var(--font-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.swatch{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--chip) inset}
+.btn{border:1.5px solid var(--accent);background:var(--chip);color:var(--accent);border-radius:999px;padding:9px 16px;font:800 14px var(--font-body);cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+#csvOut{margin-top:8px;font:12px/1.4 ui-monospace,Menlo,monospace;min-height:120px}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 0}
+/* Connexion */
+.login{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:color-mix(in srgb, var(--bg) 88%, transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.login[hidden]{display:none}
+.loginbox{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:center}
+.loginbox svg{align-self:center}
+.loginbox label{font-weight:800;text-align:left;font-size:14px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:380px){.chip{font-size:11.5px}.chip .emo{font-size:24px}.cell{min-height:60px}.cell .mood{font-size:17px}.tab{font-size:12.5px}.phase{grid-template-columns:78px 1fr}.brow{grid-template-columns:100px 1fr 24px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mascot" viewBox="0 0 46 54">
+    <path d="M23 3C23 3 6 22 6 34a17 17 0 0 0 34 0C40 22 23 3 23 3Z" fill="#f59ab8"/>
+    <path d="M23 3C23 3 6 22 6 34a17 17 0 0 0 6 13C9 38 15 22 23 3Z" fill="#fbb8cf"/>
+    <ellipse cx="16" cy="38" rx="3.6" ry="2.2" fill="#ff7fa3" opacity=".55"/>
+    <ellipse cx="30" cy="38" rx="3.6" ry="2.2" fill="#ff7fa3" opacity=".55"/>
+    <circle cx="17.5" cy="33" r="2.2" fill="#4b3650"/><circle cx="28.5" cy="33" r="2.2" fill="#4b3650"/>
+    <path d="M20 38.5q3 2.6 6 0" stroke="#4b3650" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <circle cx="18.2" cy="32.2" r=".7" fill="#fff"/><circle cx="29.2" cy="32.2" r=".7" fill="#fff"/>
+  </symbol>
+</svg>
+
+<main class="app">
+  <header>
+    <svg class="mascot" width="46" height="54" aria-hidden="true"><use href="#mascot"/></svg>
+    <div>
+      <h1>Mon petit carnet</h1>
+      <p>Un petit mot par jour, pour toi.</p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Vues">
+    <button class="tab" id="tab-day" role="tab" aria-selected="true" aria-controls="view-day">Jour</button>
+    <button class="tab" id="tab-cal" role="tab" aria-selected="false" aria-controls="view-cal">Calendrier</button>
+    <button class="tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="view-stats">Bilan</button>
+    <button class="tab" id="tab-set" role="tab" aria-selected="false" aria-controls="view-set">Réglages</button>
+  </nav>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <!-- JOUR -->
+  <section id="view-day" class="view" role="tabpanel" aria-labelledby="tab-day">
+    <div class="card daynav">
+      <button id="prevDay" class="iconbtn" type="button" aria-label="Jour précédent">‹</button>
+      <div>
+        <div id="dayLabel" class="daylabel">Aujourd'hui</div>
+        <div class="daysub">
+          <span id="statusPill" class="pill">Chargement…</span>
+          <span id="cyclePill" class="pill cycle" hidden></span>
+          <span id="predPill" class="pill pred" hidden></span>
+          <button id="todayBtn" class="linkbtn" type="button" hidden>Revenir à aujourd'hui</button>
+        </div>
+      </div>
+      <button id="nextDay" class="iconbtn" type="button" aria-label="Jour suivant">›</button>
+    </div>
+
+    <div class="card"><h2 id="h-mood">Humeur</h2><div id="moodGrid" class="chips c4" role="group" aria-labelledby="h-mood"></div></div>
+    <div class="card"><h2 id="h-fat">Fatigue</h2><div id="fatigueGrid" class="chips c4" role="group" aria-labelledby="h-fat"></div></div>
+    <div class="card"><h2 id="h-blood">Saignement</h2><div id="bloodGrid" class="chips c4" role="group" aria-labelledby="h-blood"></div></div>
+    <div class="card"><h2 id="h-sex">Rapport</h2><div id="sexGrid" class="chips c2" role="group" aria-labelledby="h-sex"></div></div>
+    <div class="card"><h2 id="h-sleep">Sommeil</h2><div id="sleepGrid" class="chips c4" role="group" aria-labelledby="h-sleep"></div></div>
+    <div class="card"><h2 id="h-lib">Libido</h2><div id="libidoGrid" class="chips c4" role="group" aria-labelledby="h-lib"></div></div>
+    <div class="card"><h2 id="h-sym">Symptômes</h2><div id="symGrid" class="tags" role="group" aria-labelledby="h-sym"></div></div>
+    <div class="card">
+      <h2><label for="note">Note</label></h2>
+      <textarea id="note" rows="4" placeholder="Ce qui s'est passé, ce que tu ressens…"></textarea>
+    </div>
+    <p class="hint">Tout s'enregistre tout seul. Touche une option déjà choisie pour la retirer.</p>
+  </section>
+
+  <!-- CALENDRIER -->
+  <section id="view-cal" class="view" role="tabpanel" aria-labelledby="tab-cal" hidden>
+    <div class="card">
+      <div class="monthnav">
+        <button id="prevMonth" class="iconbtn" type="button" aria-label="Mois précédent">‹</button>
+        <h2 id="monthLabel">Mois</h2>
+        <button id="nextMonth" class="iconbtn" type="button" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div id="grid" class="grid"></div>
+    </div>
+    <div id="legend" class="card legend"></div>
+  </section>
+
+  <!-- BILAN -->
+  <section id="view-stats" class="view" role="tabpanel" aria-labelledby="tab-stats" hidden>
+    <div id="tiles" class="card tiles"></div>
+    <div class="card chart"><h2>Durée des cycles</h2><div id="cycleChart"></div></div>
+    <div class="card"><h2>Selon le jour du cycle</h2><div id="phases" class="phases"></div><p class="small">Humeur la plus fréquente, fatigue, sommeil et libido moyens, symptôme le plus courant.</p></div>
+    <div class="card"><h2>Symptômes · 90 derniers jours</h2><div id="symBars" class="bars"></div></div>
+    <div class="card"><h2>Humeurs · 30 derniers jours</h2><div id="moodRow" class="moodrow"></div></div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section id="view-set" class="view" role="tabpanel" aria-labelledby="tab-set" hidden>
+    <div class="card">
+      <h2>Apparence</h2>
+      <div class="setrow"><span class="muted">Thème</span>
+        <div class="seg" id="themeSeg"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Clair</button><button type="button" data-v="dark">Sombre</button></div>
+      </div>
+      <div class="setrow" id="bgRow"><span class="muted">Fond</span></div>
+    </div>
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p id="backupInfo" class="small" style="margin-top:0"></p>
+      <div class="setrow">
+        <button id="exportBtn" class="btn primary" type="button">Sauvegarder</button>
+        <button id="importBtn" class="btn" type="button">Restaurer</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="backupMsg" class="small" role="status">Le fichier contient tout le carnet. Garde-le dans iCloud, Google Drive ou envoie-le-toi par mail.</p>
+    </div>
+    <div class="card">
+      <h2>Export tableur</h2>
+      <button id="copyCsv" class="btn" type="button">Copier mes données (CSV)</button>
+      <p id="copyMsg" class="small">Pour ouvrir le carnet dans Excel ou Numbers.</p>
+      <textarea id="csvOut" readonly hidden aria-label="Export CSV"></textarea>
+    </div>
+    <div class="card">
+      <h2>Important</h2>
+      <p class="small" style="margin-top:0">Tout est enregistré uniquement sur ce téléphone, rien n'est envoyé sur internet. Ajoute le carnet à l'écran d'accueil (sur iPhone : Partager → Sur l'écran d'accueil) et ouvre-le toujours depuis l'icône : c'est ce qui protège les données d'un effacement automatique. Sauvegarde de temps en temps.</p>
+    </div>
+  </section>
+
+  <p class="foot">Tes saisies restent uniquement sur ce téléphone.</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2, "0");
+  const keyOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+  const diffDays = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+  const todayKey = () => keyOf(new Date());
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const fmtMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+  const fmtShort = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+  const fmtDM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+  const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const store = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- Icônes ---------- */
+  function dropSVG(w, filled) {
+    const h = Math.round(w * 12.5) / 10;
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 20 25" aria-hidden="true"><path d="M10 1.5C10 1.5 2.5 10.6 2.5 15.8a7.5 7.5 0 0 0 15 0C17.5 10.6 10 1.5 10 1.5Z" fill="' + (filled ? "var(--blood)" : "none") + '" stroke="var(--blood)" stroke-width="' + (filled ? 0 : 1.8) + '"/>' +
+      (filled ? '<ellipse cx="7" cy="16.5" rx="1.7" ry="2.8" fill="#fff" opacity=".55"/>' : "") + "</svg>";
+  }
+  function dropsHTML(n, w) { if (!n) return dropSVG(w, false); let s = ""; for (let i = 0; i < n; i++) s += dropSVG(w, true); return '<span class="drops">' + s + "</span>"; }
+  function flameSVG(w, filled) {
+    return '<svg width="' + w + '" height="' + Math.round(w * 12) / 10 + '" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c1 4 6 6.5 6 12.5a6 6 0 0 1-12 0c0-3 1.6-5 3-6.3.2 2 1.2 3 2.2 3.3C8.6 7.5 9.3 4.3 10 1.5Z" fill="' + (filled ? "var(--orange)" : "none") + '" stroke="var(--orange)" stroke-width="' + (filled ? 0 : 1.7) + '" stroke-linejoin="round"/></svg>';
+  }
+  function flamesHTML(n, w) { if (!n) return flameSVG(w, false); let s = ""; for (let i = 0; i < n; i++) s += flameSVG(w, true); return '<span class="flames">' + s + "</span>"; }
+  function heartSVG(w, filled) {
+    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="' + (filled ? "var(--accent)" : "none") + '" stroke="var(--accent)" stroke-width="' + (filled ? 0 : 2) + '"/></svg>';
+  }
+  function batterySVG(level, w) {
+    const bars = 3 - level;
+    const col = level >= 3 ? "var(--coral)" : level === 2 ? "var(--amber)" : "var(--mint)";
+    let s = '<svg width="' + w + '" height="' + Math.round(w * 140 / 26) / 10 + '" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3.2" fill="var(--chip)" stroke="' + col + '" stroke-width="2"/><rect x="22.6" y="4.5" width="2.6" height="5" rx="1.2" fill="' + col + '"/>';
+    for (let i = 0; i < bars; i++) s += '<rect x="' + (3.6 + i * 6) + '" y="3.6" width="4.6" height="6.8" rx="1.4" fill="' + col + '"/>';
+    return s + "</svg>";
+  }
+
+  /* ---------- Options ---------- */
+  const MOODS = [
+    { v: "top", icon: "😄", l: "Au top" }, { v: "bien", icon: "🙂", l: "Bien" },
+    { v: "calme", icon: "😌", l: "Calme" }, { v: "bof", icon: "😐", l: "Bof" },
+    { v: "sensible", icon: "🥺", l: "Sensible" }, { v: "triste", icon: "😢", l: "Triste" },
+    { v: "irritable", icon: "😤", l: "Irritable" }, { v: "stress", icon: "😰", l: "Stress" }
+  ];
+  const MOOD = Object.fromEntries(MOODS.map(m => [m.v, m]));
+  const FAT_LBL = ["Aucune", "Légère", "Moyenne", "Forte"];
+  const FATIGUE = FAT_LBL.map((l, v) => ({ v, l, icon: batterySVG(v, 34) }));
+  const BLOOD = [0, 1, 2, 3].map(v => ({ v, icon: dropsHTML(v, v ? 15 : 16), l: v === 0 ? "Aucun" : v + " goutte" + (v > 1 ? "s" : "") }));
+  const SEX = [{ v: false, icon: heartSVG(22, false), l: "Non" }, { v: true, icon: heartSVG(22, true), l: "Oui" }];
+  const SLEEP_LBL = ["Mauvais", "Moyen", "Bon", "Très bon"];
+  const SLEEP_ICON = ["🌒", "🌓", "🌔", "🌕"];
+  const SLEEP = SLEEP_LBL.map((l, v) => ({ v, l, icon: SLEEP_ICON[v] }));
+  const LIB_LBL = ["Nulle", "Basse", "Moyenne", "Haute"];
+  const LIBIDO = LIB_LBL.map((l, v) => ({ v, l, icon: flamesHTML(v, 14) }));
+  const SYMPTOMS = [
+    { v: "crampes", l: "Crampes" }, { v: "tete", l: "Maux de tête" }, { v: "ballonnements", l: "Ballonnements" },
+    { v: "seins", l: "Seins sensibles" }, { v: "dos", l: "Mal de dos" }, { v: "acne", l: "Acné" },
+    { v: "envies", l: "Envies de sucré" }, { v: "nausees", l: "Nausées" }, { v: "pertes", l: "Pertes" }
+  ];
+  const SYM = Object.fromEntries(SYMPTOMS.map(s => [s.v, s]));
+  const SCALE4 = [0, 1, 2, 3];
+
+  /* ---------- État ---------- */
+  let entries = new Map();
+  let draft = blankDraft(todayKey());
+  let calMonth = todayKey().slice(0, 7);
+  let canSave = false, initDone = false, loaded = false, readonly = false;
+  let saveTimer = null, busy = false;
+  const queue = new Map();
+
+  function blankDraft(date) { return { date, humeur: null, fatigue: null, saignement: null, rapport: null, sommeil: null, libido: null, symptomes: [], note: "", rev: 0, savedRev: 0 }; }
+  const pick = (v, allowed) => allowed.includes(v) ? v : null;
+  function clean(e) {
+    e = e || {};
+    return {
+      humeur: MOOD[e.humeur] ? e.humeur : null,
+      fatigue: pick(e.fatigue, SCALE4), saignement: pick(e.saignement, SCALE4),
+      rapport: typeof e.rapport === "boolean" ? e.rapport : null,
+      sommeil: pick(e.sommeil, SCALE4), libido: pick(e.libido, SCALE4),
+      symptomes: Array.isArray(e.symptomes) ? SYMPTOMS.map(s => s.v).filter(v => e.symptomes.includes(v)) : [],
+      note: typeof e.note === "string" ? e.note : ""
+    };
+  }
+  function loadDraft(date) { draft = Object.assign({ date, rev: 0, savedRev: 0 }, clean(entries.get(date))); }
+  const bodyOf = d => ({ date: d.date, humeur: d.humeur, fatigue: d.fatigue, saignement: d.saignement, rapport: d.rapport, sommeil: d.sommeil, libido: d.libido, symptomes: d.symptomes.slice(), note: d.note });
+  const isEmpty = b => b.humeur == null && b.fatigue == null && b.saignement == null && b.rapport == null && b.sommeil == null && b.libido == null && !(b.symptomes && b.symptomes.length) && !(b.note || "").trim();
+  const isDirty = () => draft.rev !== draft.savedRev || saveTimer !== null;
+
+  /* ---------- Stockage local ---------- */
+  const LS_KEY = "carnet-entries-v1";
+  function readAll() { try { const o = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function writeAll(o) { localStorage.setItem(LS_KEY, JSON.stringify(o)); }
+  let persistAsked = false;
+  async function api(action, body) {
+    if (action === "list") return { role: "edit", entries: readAll() };
+    if (action === "save") {
+      const all = readAll();
+      if (isEmpty(body)) delete all[body.date];
+      else all[body.date] = Object.assign({}, body, { updatedAt: new Date().toISOString() });
+      try { writeAll(all); } catch (e) { throw { code: "storage" }; }
+      if (!persistAsked && navigator.storage && navigator.storage.persist) { persistAsked = true; navigator.storage.persist().catch(() => {}); }
+      return { ok: true };
+    }
+    throw { code: "http" };
+  }
+
+  /* ---------- Sauvegarde ---------- */
+  function applyLocal(date, body) { if (isEmpty(body)) entries.delete(date); else entries.set(date, body); }
+  function change(field, value, delay) {
+    if (readonly) return;
+    draft[field] = value; draft.rev++;
+    renderDay();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saveTimer = null; enqueueDraft(); }, delay);
+    updateStatus();
+  }
+  function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; enqueueDraft(); } }
+  function enqueueDraft() {
+    const body = bodyOf(draft);
+    applyLocal(draft.date, body);
+    if (!canSave) { updateStatus(); return; }
+    queue.set(draft.date, { body, rev: draft.rev });
+    pump();
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function writeOne(body) {
+    try { await api("save", body); }
+    catch (e) { if (e instanceof TypeError) { await sleep(800 + Math.random() * 900); await api("save", body); } else throw e; }
+  }
+  async function pump() {
+    if (busy) return;
+    busy = true; updateStatus();
+    while (queue.size) {
+      const [date, job] = queue.entries().next().value;
+      queue.delete(date);
+      try {
+        await writeOne(job.body);
+        if (draft.date === date && draft.rev === job.rev) draft.savedRev = job.rev;
+        hideBanner("save");
+      } catch (e) {
+        const c = e && e.code;
+        showBanner(c === "storage" ? "Impossible d'enregistrer sur ce téléphone (navigation privée ou stockage plein ?)." :
+          "L'enregistrement a échoué. Touche une option pour réessayer.", "save");
+      }
+    }
+    busy = false; updateStatus();
+    renderVisible();
+  }
+
+  /* ---------- Bandeau & statut ---------- */
+  let bannerKind = null;
+  function showBanner(msg, kind) { const b = $("#banner"); b.textContent = msg; b.hidden = false; bannerKind = kind || "info"; }
+  function hideBanner(kind) { if (!kind || bannerKind === kind) { $("#banner").hidden = true; bannerKind = null; } }
+  function updateStatus() {
+    const p = $("#statusPill");
+    let txt, cls = "pill";
+    if (!initDone || (!loaded && canSave)) txt = "Chargement…";
+    else if (readonly) txt = entries.has(draft.date) ? "Rempli" : "Rien de noté";
+    else if (!canSave) { txt = "Non enregistré"; cls += " err"; }
+    else if (isDirty() && !busy && !saveTimer && !queue.has(draft.date)) { txt = "Non enregistré"; cls += " err"; }
+    else if (isDirty() || busy) txt = "Enregistrement…";
+    else if (entries.has(draft.date)) { txt = "Enregistré ✓"; cls += " ok"; }
+    else txt = "Pas encore rempli";
+    p.textContent = txt; p.className = cls;
+  }
+
+  /* ---------- Analyse du cycle ---------- */
+  let cacheA = null;
+  function analysis() {
+    if (cacheA) return cacheA;
+    const days = [];
+    entries.forEach((e, d) => { if (e && e.saignement > 0) days.push(d); });
+    days.sort();
+    const runs = [];
+    days.forEach(d => {
+      const lvl = entries.get(d).saignement, r = runs[runs.length - 1];
+      if (r && diffDays(r.end, d) <= 2) { r.end = d; r.len = diffDays(r.start, d) + 1; r.max = Math.max(r.max, lvl); }
+      else runs.push({ start: d, end: d, len: 1, max: lvl });
+    });
+    const starts = [];
+    runs.filter(r => r.len >= 2 || r.max >= 2).forEach(r => {
+      const last = starts[starts.length - 1];
+      if (!last || diffDays(last.start, r.start) >= 15) starts.push(r);
+    });
+    const cycles = [];
+    for (let i = 1; i < starts.length; i++) {
+      const L = diffDays(starts[i - 1].start, starts[i].start);
+      if (L >= 15 && L <= 60) cycles.push({ start: starts[i - 1].start, len: L });
+    }
+    const recent = cycles.slice(-6);
+    const avgCycle = recent.length ? Math.round(mean(recent.map(c => c.len))) : null;
+    const avgPeriod = starts.length ? Math.max(1, Math.round(mean(starts.slice(-6).map(r => r.len)))) : null;
+    // Prévision
+    let pred = null;
+    const predDays = new Set();
+    if (starts.length) {
+      const len = avgCycle || 28, per = avgPeriod || 5, last = starts[starts.length - 1].start, t = todayKey();
+      let next = addDays(last, len), late = 0;
+      if (next < t) {
+        late = diffDays(next, t);
+        if (late > 20) next = null;
+      }
+      pred = { next, len, per, isDefault: !avgCycle, late: next ? late : 0 };
+      for (let i = 1; i <= 3; i++) {
+        const s = addDays(last, len * i);
+        for (let j = 0; j < per; j++) { const d = addDays(s, j); if (d >= t) predDays.add(d); }
+      }
+    }
+    cacheA = { starts, cycles, avgCycle, avgPeriod, pred, predDays };
+    return cacheA;
+  }
+  function cycleDay(k, A) {
+    let s = null;
+    for (const r of A.starts) { if (r.start <= k) s = r.start; else break; }
+    if (!s) return null;
+    const n = diffDays(s, k) + 1;
+    return n <= 60 ? n : null;
+  }
+
+  /* ---------- Vue Jour ---------- */
+  const groups = [];
+  function buildChips(el, opts, field, multi) {
+    el.innerHTML = "";
+    opts.forEach(o => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = multi ? "tag" : "chip";
+      b.id = field + "-" + String(o.v);
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = multi ? esc(o.l) : '<span class="emo">' + o.icon + '</span><span class="lbl">' + esc(o.l) + "</span>";
+      b.addEventListener("click", () => {
+        if (multi) {
+          const cur = draft[field], next = cur.includes(o.v) ? cur.filter(x => x !== o.v) : cur.concat(o.v);
+          change(field, SYMPTOMS.map(s => s.v).filter(v => next.includes(v)), 300);
+        } else change(field, draft[field] === o.v ? null : o.v, 300);
+      });
+      el.appendChild(b);
+    });
+    groups.push({ el, opts, field, multi });
+  }
+  function syncChips() {
+    groups.forEach(g => {
+      const btns = g.el.children;
+      g.opts.forEach((o, i) => {
+        const on = g.multi ? draft[g.field].includes(o.v) : draft[g.field] === o.v;
+        btns[i].setAttribute("aria-pressed", String(on));
+        btns[i].disabled = readonly && !on;
+      });
+    });
+  }
+  function renderDay() {
+    const t = todayKey(), A = analysis();
+    $("#dayLabel").textContent = cap(fmtLong.format(parseKey(draft.date)));
+    $("#todayBtn").hidden = draft.date === t;
+    $("#nextDay").disabled = draft.date >= t;
+    const cd = cycleDay(draft.date, A), cp = $("#cyclePill");
+    cp.hidden = !cd; if (cd) cp.textContent = "J" + cd + " du cycle";
+    const pp = $("#predPill");
+    pp.hidden = true;
+    if (draft.date === t && A.pred && A.pred.next) {
+      const n = diffDays(t, A.pred.next);
+      if (A.pred.late > 0) { pp.textContent = "Règles en retard de " + A.pred.late + " j"; pp.hidden = false; }
+      else if (n <= 5) { pp.textContent = n === 0 ? "Règles prévues aujourd'hui" : "Règles dans " + n + " j"; pp.hidden = false; }
+    }
+    syncChips();
+    const n = $("#note");
+    n.readOnly = readonly;
+    if (n.value !== draft.note && document.activeElement !== n) n.value = draft.note;
+    updateStatus();
+  }
+  function goToDay(k) {
+    flush();
+    if (k > todayKey()) k = todayKey();
+    loadDraft(k);
+    $("#note").value = draft.note;
+    renderDay();
+  }
+
+  /* ---------- Vue Calendrier ---------- */
+  function renderCal() {
+    const [y, m] = calMonth.split("-").map(Number);
+    const first = new Date(y, m - 1, 1), daysIn = new Date(y, m, 0).getDate(), t = todayKey(), A = analysis();
+    const monthName = fmtMonth.format(first);
+    $("#monthLabel").textContent = cap(monthName);
+    const maxMonth = A.predDays.size ? [...A.predDays].sort().pop().slice(0, 7) : t.slice(0, 7);
+    $("#nextMonth").disabled = calMonth >= (maxMonth > t.slice(0, 7) ? maxMonth : t.slice(0, 7));
+    const offset = (first.getDay() + 6) % 7;
+    let html = "";
+    for (let i = 0; i < offset; i++) html += '<div class="cell blank" aria-hidden="true"></div>';
+    for (let d = 1; d <= daysIn; d++) {
+      const k = y + "-" + pad(m) + "-" + pad(d), raw = entries.get(k), future = k > t;
+      const cls = ["cell"], aria = [d + " " + monthName.split(" ")[0]];
+      let mood = "", marks = "", dots = "";
+      if (raw) {
+        const e = clean(raw);
+        if (e.humeur) { mood = MOOD[e.humeur].icon; aria.push(MOOD[e.humeur].l); }
+        if (e.saignement > 0) { cls.push("b" + e.saignement); marks += dropsHTML(e.saignement, 6); aria.push(e.saignement + " goutte" + (e.saignement > 1 ? "s" : "")); }
+        if (e.rapport === true) { marks += heartSVG(10, true); aria.push("rapport"); }
+        if (e.fatigue != null) { marks += batterySVG(e.fatigue, 13); aria.push("fatigue " + FAT_LBL[e.fatigue].toLowerCase()); }
+        if (e.symptomes.length) { dots += '<span class="dot sym"></span>'; aria.push("symptômes : " + e.symptomes.map(s => SYM[s].l.toLowerCase()).join(", ")); }
+        if (e.note.trim()) { dots += '<span class="dot note"></span>'; aria.push("note"); }
+      }
+      if (!(raw && raw.saignement > 0) && A.predDays.has(k)) { cls.push("pred"); aria.push("règles prévues"); }
+      if (k === t) cls.push("today");
+      if (k === draft.date) cls.push("sel");
+      html += '<button type="button" class="' + cls.join(" ") + '" data-date="' + k + '"' + (future ? " disabled" : "") + ' aria-label="' + esc(aria.join(", ")) + '">' +
+        '<span class="num">' + d + "</span>" + (dots ? '<span class="dots">' + dots + "</span>" : "") +
+        '<span class="mood">' + mood + '</span><span class="marks">' + marks + "</span></button>";
+    }
+    $("#grid").innerHTML = html;
+  }
+
+  /* ---------- Vue Bilan ---------- */
+  function renderStats() {
+    const A = analysis(), t = todayKey();
+    // Tuiles
+    let nextTxt = "Pas encore assez de données : note au moins un début de règles.";
+    if (A.pred) {
+      if (!A.pred.next) nextTxt = "Pas de règles notées depuis longtemps : la prévision reprendra au prochain cycle.";
+      else if (A.pred.late > 0) nextTxt = "Règles attendues le <b>" + fmtDM.format(parseKey(A.pred.next)) + "</b> · retard de " + A.pred.late + " j.";
+      else { const n = diffDays(t, A.pred.next); nextTxt = "Prochaines règles prévues le <b>" + fmtDM.format(parseKey(A.pred.next)) + "</b> · " + (n === 0 ? "aujourd'hui" : "dans " + n + " j") + "."; }
+      if (A.pred.isDefault && A.pred.next) nextTxt += ' <span class="muted">(base 28 j en attendant un 2e cycle)</span>';
+      nextTxt += ' <span class="muted">Estimation indicative, ne remplace pas une contraception.</span>';
+    }
+    const cdToday = cycleDay(t, A);
+    $("#tiles").innerHTML =
+      '<div class="tile"><b>' + (A.avgCycle ? A.avgCycle + " j" : "–") + "</b><span>cycle moyen" + (A.cycles.length ? " (" + Math.min(6, A.cycles.length) + ")" : "") + "</span></div>" +
+      '<div class="tile"><b>' + (A.avgPeriod ? A.avgPeriod + " j" : "–") + "</b><span>règles en moyenne</span></div>" +
+      '<div class="tile"><b>' + (cdToday ? "J" + cdToday : "–") + "</b><span>aujourd'hui</span></div>" +
+      '<p class="nextline">' + nextTxt + "</p>";
+
+    // Graphique des cycles
+    const cy = A.cycles.slice(-8), box = $("#cycleChart");
+    if (!cy.length) box.innerHTML = '<p class="small" style="margin:0">Le graphique apparaîtra après 2 débuts de règles notés.</p>';
+    else {
+      const W = 320, H = 160, top = 18, bottom = 24, left = 8, right = 8;
+      const maxV = Math.max(35, ...cy.map(c => c.len)), minV = 0;
+      const ys = v => top + (H - top - bottom) * (1 - (v - minV) / (maxV - minV));
+      const slot = (W - left - right) / cy.length, bw = Math.min(30, slot * 0.6);
+      let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Durée des ' + cy.length + ' derniers cycles">';
+      [0, 0.5, 1].forEach(f => { const yy = top + (H - top - bottom) * f; s += '<line class="grid" x1="' + left + '" x2="' + (W - right) + '" y1="' + yy + '" y2="' + yy + '"/>'; });
+      cy.forEach((c, i) => {
+        const x = left + slot * i + (slot - bw) / 2, y = ys(c.len);
+        s += '<rect class="bar' + (i === cy.length - 1 ? " last" : "") + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (H - bottom - y).toFixed(1) + '" rx="5"/>';
+        s += '<text class="val" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + c.len + "</text>";
+        s += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(fmtShort.format(parseKey(c.start)).replace(".", "")) + "</text>";
+      });
+      if (A.avgCycle) { const ya = ys(A.avgCycle).toFixed(1); s += '<line class="avg" x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '"/><text x="' + (W - right) + '" y="' + (ya - 4) + '" text-anchor="end">moy. ' + A.avgCycle + " j</text>"; }
+      box.innerHTML = s + '</svg><p class="small">En jours, par date de début. Le dernier cycle terminé est en rouge.</p>';
+    }
+
+    // Par phase du cycle
+    const PH = [[1, 5, "J1 à J5", "règles"], [6, 11, "J6 à J11", "après les règles"], [12, 16, "J12 à J16", "milieu de cycle"], [17, 23, "J17 à J23", "2e moitié"], [24, 60, "J24 et +", "avant les règles"]];
+    const acc = PH.map(() => ({ n: 0, mood: {}, fat: [], sl: [], lib: [], sym: {} }));
+    entries.forEach((raw, k) => {
+      const cd = cycleDay(k, A); if (!cd) return;
+      const i = PH.findIndex(p => cd >= p[0] && cd <= p[1]); if (i < 0) return;
+      const e = clean(raw), a = acc[i];
+      a.n++;
+      if (e.humeur) a.mood[e.humeur] = (a.mood[e.humeur] || 0) + 1;
+      if (e.fatigue != null) a.fat.push(e.fatigue);
+      if (e.sommeil != null) a.sl.push(e.sommeil);
+      if (e.libido != null) a.lib.push(e.libido);
+      e.symptomes.forEach(s => { a.sym[s] = (a.sym[s] || 0) + 1; });
+    });
+    const top = o => { let b = null; Object.keys(o).forEach(k => { if (b === null || o[k] > o[b]) b = k; }); return b; };
+    const anyPh = acc.some(a => a.n);
+    $("#phases").innerHTML = !anyPh ? '<p class="small" style="margin:0">Remplis quelques jours après un début de règles pour voir les tendances.</p>' :
+      PH.map((p, i) => {
+        const a = acc[i];
+        if (!a.n) return '<div class="phase"><div class="lbl"><b>' + p[2] + "</b><span>" + p[3] + '</span></div><div class="vals muted">Pas encore de données</div></div>';
+        const m = top(a.mood), sy = top(a.sym);
+        const f = a.fat.length ? Math.round(mean(a.fat)) : null, sl = a.sl.length ? Math.round(mean(a.sl)) : null, lb = a.lib.length ? Math.round(mean(a.lib)) : null;
+        return '<div class="phase"><div class="lbl"><b>' + p[2] + "</b><span>" + p[3] + " · " + a.n + " j</span></div><div class=\"vals\">" +
+          (m ? '<span title="Humeur">' + MOOD[m].icon + " " + MOOD[m].l + "</span>" : "") +
+          (f != null ? '<span title="Fatigue">' + batterySVG(f, 18) + " " + FAT_LBL[f].toLowerCase() + "</span>" : "") +
+          (sl != null ? '<span title="Sommeil">' + SLEEP_ICON[sl] + " " + SLEEP_LBL[sl].toLowerCase() + "</span>" : "") +
+          (lb != null ? '<span title="Libido">' + flamesHTML(lb, 10) + "</span>" : "") +
+          '<span class="sym">' + (sy ? "Surtout : " + SYM[sy].l.toLowerCase() : "Pas de symptôme noté") + "</span></div></div>";
+      }).join("");
+
+    // Symptômes 90 j
+    const since90 = addDays(t, -89), symC = {};
+    let days90 = 0;
+    entries.forEach((raw, k) => { if (k < since90 || k > t) return; days90++; clean(raw).symptomes.forEach(s => { symC[s] = (symC[s] || 0) + 1; }); });
+    const symList = SYMPTOMS.filter(s => symC[s.v]).sort((a, b) => symC[b.v] - symC[a.v]);
+    const maxS = symList.length ? symC[symList[0].v] : 1;
+    $("#symBars").innerHTML = !symList.length ? '<p class="small" style="margin:0">Aucun symptôme noté sur cette période.</p>' :
+      symList.map(s => '<div class="brow"><span>' + esc(s.l) + '</span><div class="btrack"><div class="bfill" style="width:' + Math.round(symC[s.v] / maxS * 100) + '%"></div></div><span class="n">' + symC[s.v] + "</span></div>").join("") +
+      '<p class="small">Nombre de jours, sur ' + days90 + " jour" + (days90 > 1 ? "s" : "") + " noté" + (days90 > 1 ? "s" : "") + ".</p>";
+
+    // Humeurs 30 j
+    const since30 = addDays(t, -29), moodC = {};
+    entries.forEach((raw, k) => { if (k < since30 || k > t) return; const h = clean(raw).humeur; if (h) moodC[h] = (moodC[h] || 0) + 1; });
+    const ml = MOODS.filter(m => moodC[m.v]).sort((a, b) => moodC[b.v] - moodC[a.v]);
+    $("#moodRow").innerHTML = !ml.length ? '<p class="small" style="margin:0">Aucune humeur notée sur cette période.</p>' :
+      ml.map(m => "<span>" + m.icon + " " + esc(m.l) + " · " + moodC[m.v] + "</span>").join("");
+  }
+
+  /* ---------- Rendu général ---------- */
+  function renderVisible() {
+    cacheA = null;
+    renderDay();
+    if (!$("#view-cal").hidden) renderCal();
+    if (!$("#view-stats").hidden) renderStats();
+  }
+
+  /* ---------- Thème ---------- */
+  const BGS = [{ v: "rose", l: "Rose", c: "#f7c3d5" }, { v: "lilas", l: "Lilas", c: "#d5c8fb" }, { v: "menthe", l: "Menthe", c: "#bfe8d8" }, { v: "peche", l: "Pêche", c: "#ffd2bd" }];
+  const mq = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const m = store.get("carnet-theme", "auto"), b = store.get("carnet-bg", "rose");
+    const dark = m === "dark" || (m === "auto" && mq.matches);
+    document.documentElement.dataset.mode = dark ? "dark" : "light";
+    document.documentElement.dataset.bg = b;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#fdeef3";
+    $("#themeSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === m)));
+    $("#bgRow").querySelectorAll(".swatch").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === b)));
+  }
+  BGS.forEach(b => {
+    const s = document.createElement("button");
+    s.type = "button"; s.className = "swatch"; s.dataset.v = b.v; s.style.background = b.c;
+    s.setAttribute("aria-label", "Fond " + b.l); s.title = b.l;
+    s.addEventListener("click", () => { store.set("carnet-bg", b.v); applyTheme(); });
+    $("#bgRow").appendChild(s);
+  });
+  $("#themeSeg").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; store.set("carnet-theme", b.dataset.v); applyTheme(); });
+  if (mq.addEventListener) mq.addEventListener("change", applyTheme);
+
+  /* ---------- Sauvegarde fichier ---------- */
+  function renderBackupInfo() {
+    const last = store.get("carnet-last-backup", ""), n = Object.keys(readAll()).length;
+    $("#backupInfo").textContent = n + " journée" + (n > 1 ? "s" : "") + " notée" + (n > 1 ? "s" : "") + " · " +
+      (last ? "dernière sauvegarde il y a " + diffDays(last, todayKey()) + " j" : "jamais sauvegardé");
+  }
+  $("#exportBtn").addEventListener("click", async () => {
+    flush();
+    const data = { app: "mon-petit-carnet", version: 1, exportedAt: new Date().toISOString(), entries: readAll() };
+    const name = "carnet-" + todayKey() + ".json";
+    const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+    const msg = $("#backupMsg");
+    try {
+      const file = new File([blob], name, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Sauvegarde du carnet" });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      store.set("carnet-last-backup", todayKey());
+      msg.textContent = "Sauvegarde prête : " + name + ". Range-la en lieu sûr.";
+      hideBanner("backup");
+    } catch (e) {
+      msg.textContent = e && e.name === "AbortError" ? "Sauvegarde annulée." : "La sauvegarde a échoué, réessaie.";
+    }
+    renderBackupInfo();
+  });
+  $("#importBtn").addEventListener("click", () => $("#importFile").click());
+  $("#importFile").addEventListener("change", async ev => {
+    const f = ev.target.files && ev.target.files[0], msg = $("#backupMsg");
+    ev.target.value = "";
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const inc = data && data.entries && typeof data.entries === "object" ? data.entries : null;
+      if (!inc) throw new Error("format");
+      flush();
+      const all = readAll();
+      let added = 0;
+      Object.keys(inc).forEach(k => {
+        if (!KEY_RE.test(k) || !inc[k] || typeof inc[k] !== "object") return;
+        const cur = all[k];
+        if (!cur || String(inc[k].updatedAt || "") > String(cur.updatedAt || "")) {
+          all[k] = Object.assign(clean(inc[k]), { date: k, updatedAt: inc[k].updatedAt || new Date().toISOString() });
+          added++;
+        }
+      });
+      writeAll(all);
+      msg.textContent = added + " journée" + (added > 1 ? "s" : "") + " restaurée" + (added > 1 ? "s" : "") + ".";
+      await loadAll(); renderBackupInfo();
+    } catch (e) { msg.textContent = "Ce fichier n'est pas une sauvegarde du carnet."; }
+  });
+
+  /* ---------- Export ---------- */
+  function toCSV() {
+    const rows = [["date", "humeur", "fatigue", "saignement (gouttes)", "rapport", "sommeil", "libido", "symptômes", "note"]];
+    [...entries.keys()].sort().forEach(k => {
+      const e = clean(entries.get(k));
+      rows.push([k, e.humeur ? MOOD[e.humeur].l : "", e.fatigue != null ? FAT_LBL[e.fatigue] : "", e.saignement ?? "",
+        e.rapport == null ? "" : (e.rapport ? "oui" : "non"), e.sommeil != null ? SLEEP_LBL[e.sommeil] : "", e.libido != null ? LIB_LBL[e.libido] : "",
+        e.symptomes.map(s => SYM[s].l).join(", "), e.note]);
+    });
+    return rows.map(r => r.map(c => { c = String(c); return /[";\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";")).join("\n");
+  }
+  $("#copyCsv").addEventListener("click", async () => {
+    const csv = toCSV(), msg = $("#copyMsg"), out = $("#csvOut");
+    try { await navigator.clipboard.writeText(csv); msg.textContent = "Copié ! Colle-le dans un tableur ou une note."; out.hidden = true; }
+    catch (e) { out.hidden = false; out.value = csv; out.focus(); out.select(); msg.textContent = "Copie automatique refusée : sélectionne le texte ci-dessous et copie-le."; }
+  });
+
+  /* ---------- Onglets ---------- */
+  const TABS = ["day", "cal", "stats", "set"];
+  function showTab(which) {
+    flush();
+    TABS.forEach(t => { $("#tab-" + t).setAttribute("aria-selected", String(t === which)); $("#view-" + (t === "day" ? "day" : t)).hidden = t !== which; });
+    if (which === "cal") { calMonth = draft.date.slice(0, 7); renderCal(); }
+    if (which === "stats") renderStats();
+    if (which === "set") renderBackupInfo();
+    try { history.replaceState(null, "", "#" + which); } catch (e) {}
+  }
+  TABS.forEach(t => $("#tab-" + t).addEventListener("click", () => showTab(t)));
+
+  /* ---------- Événements ---------- */
+  $("#prevDay").addEventListener("click", () => goToDay(addDays(draft.date, -1)));
+  $("#nextDay").addEventListener("click", () => goToDay(addDays(draft.date, 1)));
+  $("#todayBtn").addEventListener("click", () => goToDay(todayKey()));
+  $("#prevMonth").addEventListener("click", () => { const [y, m] = calMonth.split("-").map(Number); calMonth = keyOf(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); });
+  $("#nextMonth").addEventListener("click", () => { const [y, m] = calMonth.split("-").map(Number); calMonth = keyOf(new Date(y, m, 1)).slice(0, 7); renderCal(); });
+  $("#grid").addEventListener("click", ev => {
+    const c = ev.target.closest(".cell[data-date]");
+    if (!c || c.disabled) return;
+    goToDay(c.dataset.date); showTab("day"); window.scrollTo(0, 0);
+  });
+  const noteEl = $("#note");
+  noteEl.addEventListener("input", () => change("note", noteEl.value, 900));
+  noteEl.addEventListener("blur", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { flush(); return; }
+    if (canSave && !isDirty() && !busy) { if (draft.date !== todayKey() && draft.rev === 0) loadDraft(todayKey()); loadAll(); }
+  });
+  window.addEventListener("pagehide", flush);
+  $("#legend").innerHTML =
+    "<span>🙂 humeur</span><span>" + dropsHTML(2, 8) + " saignement</span><span>" + heartSVG(12, true) + " rapport</span>" +
+    "<span>" + batterySVG(1, 16) + " fatigue (pleine = en forme)</span>" +
+    '<span><i class="dot sym" style="display:inline-block"></i> symptômes</span><span><i class="dot note" style="display:inline-block"></i> note</span>' +
+    '<span><i class="lgpred"></i> règles prévues</span>';
+
+  buildChips($("#moodGrid"), MOODS, "humeur");
+  buildChips($("#fatigueGrid"), FATIGUE, "fatigue");
+  buildChips($("#bloodGrid"), BLOOD, "saignement");
+  buildChips($("#sexGrid"), SEX, "rapport");
+  buildChips($("#sleepGrid"), SLEEP, "sommeil");
+  buildChips($("#libidoGrid"), LIBIDO, "libido");
+  buildChips($("#symGrid"), SYMPTOMS, "symptomes", true);
+
+  /* ---------- Connexion & chargement ---------- */
+  function setRole(role) {
+    readonly = role === "read";
+    document.body.classList.toggle("readonly", readonly);
+    document.querySelector(".hint").hidden = readonly;
+  }
+  async function loadAll() {
+    try {
+      const res = await api("list");
+      setRole(res.role);
+      const next = new Map(), all = res.entries || {};
+      Object.keys(all).forEach(k => { if (KEY_RE.test(k) && all[k]) next.set(k, all[k]); });
+      queue.forEach((job, date) => { if (isEmpty(job.body)) next.delete(date); else next.set(date, job.body); });
+      if (isDirty()) { const b = bodyOf(draft); if (isEmpty(b)) next.delete(draft.date); else next.set(draft.date, b); }
+      entries = next; loaded = true; canSave = !readonly;
+      hideBanner("load");
+      if (!isDirty()) { loadDraft(draft.date); noteEl.value = draft.note; }
+      initDone = true;
+      renderVisible();
+    } catch (e) {
+      showBanner("Impossible de lire le carnet sur ce téléphone.", "load");
+    } finally { initDone = true; updateStatus(); }
+  }
+  function maybeRemindBackup() {
+    const n = Object.keys(readAll()).length, last = store.get("carnet-last-backup", "");
+    if (n >= 7 && (!last || diffDays(last, todayKey()) >= 30)) showBanner("Pense à sauvegarder ton carnet : Réglages → Sauvegarder.", "backup");
+  }
+
+  applyTheme();
+  renderDay();
+  const h = location.hash.slice(1);
+  if (TABS.includes(h) && h !== "day") showTab(h);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  loadAll().then(maybeRemindBackup);
+})();
+</script>
+</body>
+</html>
