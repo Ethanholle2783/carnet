@@ -33,3 +33,10 @@ exemple). Un bandeau rappelle de sauvegarder si la dernière date de plus de 30 
 
 Remplace les fichiers dans le dépôt. Les données du téléphone ne sont pas touchées
 (elles ne dépendent que de l'adresse du site : ne la change pas).
+
+## Rappel quotidien (Android)
+
+Réglages → **Activer le rappel**. Fonctionne dans Chrome Android, appli ajoutée à
+l'écran d'accueil. Une notification environ une fois par jour si rien n'est noté
+(le matin pour la veille, l'après-midi pour le jour même). Sans serveur : c'est
+Chrome qui choisit le moment, l'heure n'est pas fixe. Indisponible sur iPhone.

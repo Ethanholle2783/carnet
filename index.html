@@ -288,6 +288,11 @@ input[type=time]{width:auto;padding:8px 10px}
       <p id="backupMsg" class="small" role="status">Le fichier contient tout le carnet. Garde-le dans iCloud, Google Drive ou envoie-le-toi par mail.</p>
     </div>
     <div class="card">
+      <h2>Rappel quotidien</h2>
+      <div class="setrow"><button id="remindBtn" class="btn" type="button" aria-pressed="false">Activer le rappel</button></div>
+      <p id="remindMsg" class="small" role="status">Une notification environ une fois par jour si tu n'as rien noté. Android (Chrome), appli ajoutée à l'écran d'accueil.</p>
+    </div>
+    <div class="card">
       <h2>Export tableur</h2>
       <button id="copyCsv" class="btn" type="button">Copier mes données (CSV)</button>
       <p id="copyMsg" class="small">Pour ouvrir le carnet dans Excel ou Numbers.</p>
@@ -398,7 +403,12 @@ input[type=time]{width:auto;padding:8px 10px}
   /* ---------- Stockage local ---------- */
   const LS_KEY = "carnet-entries-v1";
   function readAll() { try { const o = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
-  function writeAll(o) { localStorage.setItem(LS_KEY, JSON.stringify(o)); }
+  function writeAll(o) { localStorage.setItem(LS_KEY, JSON.stringify(o)); syncMeta(o); }
+  // Le service worker ne lit pas localStorage : on lui laisse la liste des jours notés (pour le rappel)
+  function syncMeta(o) {
+    if (!("caches" in window)) return;
+    caches.open("carnet-meta").then(c => c.put("./__days", new Response(JSON.stringify(Object.keys(o || readAll()))))).catch(() => {});
+  }
   let persistAsked = false;
   async function api(action, body) {
     if (action === "list") return { role: "edit", entries: readAll() };
@@ -735,6 +745,40 @@ input[type=time]{width:auto;padding:8px 10px}
   $("#themeSeg").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; store.set("carnet-theme", b.dataset.v); applyTheme(); });
   if (mq.addEventListener) mq.addEventListener("change", applyTheme);
 
+  /* ---------- Rappel quotidien (Periodic Background Sync, Chrome Android) ---------- */
+  const SYNC_TAG = "rappel-quotidien";
+  async function remindState() {
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) return "unsupported";
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg.periodicSync) return "unsupported";
+    if (Notification.permission === "denied") return "denied";
+    const tags = await reg.periodicSync.getTags();
+    return tags.includes(SYNC_TAG) && Notification.permission === "granted" ? "on" : "off";
+  }
+  async function renderRemind(msg) {
+    const st = await remindState().catch(() => "unsupported"), b = $("#remindBtn");
+    b.setAttribute("aria-pressed", String(st === "on"));
+    b.textContent = st === "on" ? "Désactiver le rappel" : "Activer le rappel";
+    b.disabled = st === "unsupported" || st === "denied";
+    b.classList.toggle("primary", st === "on");
+    if (msg) $("#remindMsg").textContent = msg;
+    else if (st === "unsupported") $("#remindMsg").textContent = "Rappel indisponible ici : ouvre le carnet dans Chrome sur Android, depuis l'icône de l'écran d'accueil.";
+    else if (st === "denied") $("#remindMsg").textContent = "Notifications bloquées : autorise-les dans les réglages Android du carnet.";
+    else if (st === "on") $("#remindMsg").textContent = "Rappel actif : une notification environ une fois par jour si tu n'as rien noté. Chrome choisit le moment.";
+  }
+  $("#remindBtn").addEventListener("click", async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if ((await remindState()) === "on") { await reg.periodicSync.unregister(SYNC_TAG); return renderRemind("Rappel désactivé."); }
+      if ((await Notification.requestPermission()) !== "granted") return renderRemind();
+      const perm = await navigator.permissions.query({ name: "periodic-background-sync" }).catch(() => ({ state: "granted" }));
+      if (perm.state !== "granted") return renderRemind("Ajoute d'abord le carnet à l'écran d'accueil (⋮ → Ajouter à l'écran d'accueil), puis réessaie depuis l'icône.");
+      await reg.periodicSync.register(SYNC_TAG, { minInterval: 12 * 3600 * 1000 });
+      syncMeta();
+      renderRemind();
+    } catch (e) { renderRemind("Impossible d'activer le rappel sur ce téléphone."); }
+  });
+
   /* ---------- Sauvegarde fichier ---------- */
   function renderBackupInfo() {
     const last = store.get("carnet-last-backup", ""), n = Object.keys(readAll()).length;
@@ -887,6 +931,7 @@ input[type=time]{width:auto;padding:8px 10px}
   if (TABS.includes(h) && h !== "day") showTab(h);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   loadAll().then(maybeRemindBackup);
+  syncMeta(); renderRemind();
 })();
 </script>
 </body>
